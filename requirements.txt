@@ -1,0 +1,24 @@
+--extra-index-url https://download.pytorch.org/whl/cu128
+torch==2.7.1+cu128
+torchaudio==2.7.1+cu128
+numpy>=1.24,<2.0
+librosa==0.11.0
+soundfile
+imageio-ffmpeg
+demucs
+openai-whisper
+transformers==5.2.0
+diffusers==0.29.0
+safetensors==0.5.3
+conformer==0.3.2
+s3tokenizer
+resemble-perth>=1.0.0
+spacy-pkuseg
+pykakasi==2.3.0
+pyloudnorm
+omegaconf
+einops
+fastapi
+uvicorn[standard]
+python-multipart
+setuptools<81

@@ -1,0 +1,409 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Video to Voice</title>
+<link rel="icon" href="data:,">
+<style>
+:root {
+  --bg: #f6f5f2;
+  --card: #ffffff;
+  --ink: #1d1c1a;
+  --muted: #6d6a63;
+  --line: #e4e1da;
+  --accent: #c2410c;
+  --accent-soft: #fff1e8;
+  --ok: #15803d;
+  --err: #b91c1c;
+  --radius: 14px;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  line-height: 1.5;
+}
+main { max-width: 760px; margin: 0 auto; padding: 40px 20px 80px; }
+header h1 { margin: 0 0 6px; font-size: 30px; letter-spacing: -0.02em; }
+header p { margin: 0 0 28px; color: var(--muted); }
+.card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 24px;
+  margin-bottom: 18px;
+}
+.card h2 { margin: 0 0 16px; font-size: 17px; }
+.drop {
+  border: 2px dashed var(--line);
+  border-radius: 12px;
+  padding: 34px 20px;
+  text-align: center;
+  cursor: pointer;
+  transition: border-color .15s, background .15s;
+}
+.drop:hover, .drop.over { border-color: var(--accent); background: var(--accent-soft); }
+.drop strong { display: block; font-size: 16px; margin-bottom: 4px; }
+.drop span { color: var(--muted); font-size: 14px; }
+.drop video { width: 100%; max-height: 300px; border-radius: 10px; background: #000; margin-bottom: 10px; }
+.file-name { font-size: 14px; color: var(--muted); }
+.row { margin-top: 20px; }
+.label { display: block; font-weight: 600; font-size: 14px; margin-bottom: 8px; }
+.seg { display: inline-flex; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 3px; }
+.seg button {
+  border: 0; background: transparent; padding: 8px 14px; border-radius: 8px;
+  font: inherit; font-size: 14px; color: var(--muted); cursor: pointer;
+}
+.seg button.on { background: var(--card); color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,.08); font-weight: 600; }
+textarea, select {
+  width: 100%; font: inherit; font-size: 15px; padding: 10px 12px;
+  border: 1px solid var(--line); border-radius: 10px; background: #fff; color: var(--ink);
+}
+textarea { min-height: 110px; resize: vertical; }
+input[type=range] { width: 100%; accent-color: var(--accent); }
+input[type=range]:focus { outline: none; }
+input[type=range]:focus-visible { outline: 2px solid var(--accent-soft); }
+.range-head { display: flex; justify-content: space-between; }
+.check { display: flex; gap: 10px; align-items: flex-start; font-size: 15px; cursor: pointer; }
+.check input { margin-top: 4px; accent-color: var(--accent); width: 16px; height: 16px; }
+.hint { color: var(--muted); font-size: 13px; }
+.go {
+  width: 100%; margin-top: 24px; padding: 14px; border: 0; border-radius: 12px;
+  background: var(--accent); color: #fff; font: inherit; font-size: 16px; font-weight: 600; cursor: pointer;
+}
+.go:disabled { opacity: .45; cursor: not-allowed; }
+.bar { height: 6px; background: var(--bg); border-radius: 99px; overflow: hidden; margin-bottom: 18px; }
+.bar div { height: 100%; width: 0; background: var(--accent); transition: width .2s; }
+.steps { list-style: none; margin: 0; padding: 0; }
+.steps li { display: flex; align-items: center; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 15px; }
+.steps li:last-child { border-bottom: 0; }
+.dot {
+  width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--line);
+  display: grid; place-items: center; font-size: 12px; flex: none; color: #fff;
+}
+.steps li.running .dot { border-color: var(--accent); border-top-color: transparent; animation: spin .8s linear infinite; }
+.steps li.done .dot { background: var(--ok); border-color: var(--ok); }
+.steps li.done .dot::after { content: "✓"; }
+.steps li.error .dot { background: var(--err); border-color: var(--err); }
+.steps li.error .dot::after { content: "!"; }
+.steps li.skipped { color: var(--muted); }
+.steps li.skipped .dot::after { content: "–"; color: var(--muted); }
+.steps li.pending { color: var(--muted); }
+.steps .detail { margin-left: auto; color: var(--muted); font-size: 13px; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.status-line { color: var(--muted); font-size: 14px; margin-top: 12px; }
+.error { background: #fef2f2; color: var(--err); border: 1px solid #fecaca; border-radius: 10px; padding: 12px 14px; margin-top: 14px; font-size: 14px; }
+audio { width: 100%; margin: 4px 0 12px; }
+.actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.btn {
+  display: inline-block; padding: 10px 16px; border-radius: 10px; border: 1px solid var(--line);
+  background: #fff; color: var(--ink); text-decoration: none; font-size: 14px; font-weight: 600; cursor: pointer; font-family: inherit;
+}
+.btn.primary { background: var(--ink); color: #fff; border-color: var(--ink); }
+.text-box { background: var(--bg); border-radius: 10px; padding: 14px 16px; font-size: 15px; white-space: pre-wrap; }
+details { margin-top: 14px; }
+summary { cursor: pointer; font-weight: 600; font-size: 14px; }
+details .text-box { margin-top: 10px; max-height: 260px; overflow: auto; font-size: 14px; }
+.meta { color: var(--muted); font-size: 13px; margin: 0 0 12px; }
+.hidden { display: none !important; }
+footer { color: var(--muted); font-size: 12px; text-align: center; margin-top: 26px; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Video to Voice</h1>
+    <p>Upload a video of someone speaking. The app learns their voice, predicts what they would say next, and speaks it in the same voice.</p>
+  </header>
+
+  <section class="card" id="form_card">
+    <h2>1. Upload a video</h2>
+    <div class="drop" id="drop">
+      <video id="preview" class="hidden" controls muted></video>
+      <div id="drop_text">
+        <strong>Drop a video here or click to choose</strong>
+        <span>mp4, mkv, mov, avi, webm · one speaker · at least 10 seconds of clear speech</span>
+      </div>
+      <div class="file-name" id="file_name"></div>
+      <input type="file" id="file" accept="video/*,.mkv,.flv,.wmv" hidden>
+    </div>
+
+    <h2 class="row">2. What should the voice say?</h2>
+    <div class="seg" id="mode">
+      <button type="button" class="on" data-mode="predict">Predict what they say next</button>
+      <button type="button" data-mode="custom">My own text</button>
+    </div>
+
+    <div class="row" id="predict_opts">
+      <div class="range-head"><span class="label">Length</span><span class="hint"><b id="sent_val">8</b> sentences</span></div>
+      <input type="range" id="sentences" min="1" max="30" value="8">
+    </div>
+
+    <div class="row hidden" id="custom_opts">
+      <label class="label" for="custom_text">Text to speak</label>
+      <textarea id="custom_text" placeholder="Type what you want the voice to say…"></textarea>
+    </div>
+
+    <h2 class="row">3. Options</h2>
+    <label class="check">
+      <input type="checkbox" id="remove_music" checked>
+      <span>Remove background music and noise<br><span class="hint">Recommended if the video has music. Takes a bit longer.</span></span>
+    </label>
+    <label class="check">
+      <input type="checkbox" id="speak_transcript" checked>
+      <span>Also speak the transcript in the cloned voice<br><span class="hint">Reads everything said in the video, then the new words. Longer videos take longer.</span></span>
+    </label>
+    <div class="row">
+      <label class="label" for="language">Speech language</label>
+      <select id="language"><option value="auto">Detect automatically</option></select>
+    </div>
+
+    <button class="go" id="go" disabled>Generate voice</button>
+  </section>
+
+  <section class="card hidden" id="progress_card">
+    <h2 id="progress_title">Working…</h2>
+    <div class="bar" id="upload_bar"><div></div></div>
+    <ul class="steps" id="steps">
+      <li data-step="upload" class="pending"><span class="dot"></span>Upload video<span class="detail"></span></li>
+      <li data-step="extract" class="pending"><span class="dot"></span>Extract audio<span class="detail"></span></li>
+      <li data-step="isolate" class="pending"><span class="dot"></span>Remove music &amp; noise<span class="detail"></span></li>
+      <li data-step="transcribe" class="pending"><span class="dot"></span>Transcribe speech &amp; pick voice sample<span class="detail"></span></li>
+      <li data-step="predict" class="pending"><span class="dot"></span>Predict what they say next<span class="detail"></span></li>
+      <li data-step="speak" class="pending"><span class="dot"></span>Speak in the cloned voice<span class="detail"></span></li>
+    </ul>
+    <div class="status-line" id="status_line"></div>
+    <div class="error hidden" id="error"></div>
+    <div class="actions row hidden" id="retry_row"><button class="btn" id="retry">Start over</button></div>
+  </section>
+
+  <section class="card hidden" id="result_card">
+    <div id="cloned_box">
+      <h2>Transcript + predicted words in the cloned voice</h2>
+      <p class="meta">The whole transcript read in the speaker's voice, then the predicted words.</p>
+      <audio id="cloned_audio" controls></audio>
+      <div class="actions">
+        <a class="btn primary" id="download_cloned" download="transcript_and_prediction.wav">Download</a>
+        <a class="btn" id="download_transcript" download="transcript_speech.wav">Download transcript speech only</a>
+      </div>
+    </div>
+
+    <h2 class="row">Original video audio + predicted speech</h2>
+    <p class="meta">The whole audio of the video, then the new speech in the same voice.</p>
+    <audio id="full_audio" controls></audio>
+    <div class="actions">
+      <a class="btn" id="download_full" download="full_audio_with_prediction.wav">Download full audio</a>
+    </div>
+
+    <h2 class="row">Predicted speech only</h2>
+    <audio id="result_audio" controls></audio>
+    <div class="actions">
+      <a class="btn" id="download" download="generated_speech.wav">Download predicted speech</a>
+    </div>
+
+    <details open>
+      <summary>Predicted words (what the voice says)</summary>
+      <div class="text-box" id="speech_text"></div>
+    </details>
+    <details>
+      <summary>Original audio extracted from the video</summary>
+      <audio id="original_audio" controls></audio>
+      <div class="actions">
+        <a class="btn" id="download_original" download="original_audio.wav">Download original audio</a>
+      </div>
+    </details>
+    <details>
+      <summary>Voice sample taken from the video</summary>
+      <p class="meta" id="ref_meta"></p>
+      <audio id="ref_audio" controls></audio>
+    </details>
+    <details>
+      <summary>Transcript of the video</summary>
+      <div class="text-box" id="transcript"></div>
+    </details>
+    <div class="actions row">
+      <button class="btn" id="again">Make another</button>
+    </div>
+  </section>
+
+  <footer>Only use voices you have permission to copy. Generated audio carries an inaudible AI watermark.</footer>
+</main>
+
+<script>
+const el = id => document.getElementById(id);
+let chosen_file = null;
+let mode = "predict";
+let poll_timer = null;
+let lang_names = {};
+
+fetch("/api/languages").then(r => r.json()).then(d => {
+  lang_names = d.speak;
+  const sel = el("language");
+  Object.entries(d.speak).sort((a, b) => a[1].localeCompare(b[1])).forEach(([code, name]) => {
+    const o = document.createElement("option");
+    o.value = code;
+    o.textContent = name.charAt(0).toUpperCase() + name.slice(1);
+    sel.appendChild(o);
+  });
+});
+
+function pick_file(f) {
+  if (!f) return;
+  chosen_file = f;
+  const v = el("preview");
+  v.src = URL.createObjectURL(f);
+  v.classList.remove("hidden");
+  el("drop_text").classList.add("hidden");
+  el("file_name").textContent = f.name + " · " + (f.size / 1048576).toFixed(1) + " MB · click to change";
+  check_ready();
+}
+
+el("drop").addEventListener("click", e => { if (e.target.tagName !== "VIDEO") el("file").click(); });
+el("file").addEventListener("change", e => pick_file(e.target.files[0]));
+["dragenter", "dragover"].forEach(t => el("drop").addEventListener(t, e => { e.preventDefault(); el("drop").classList.add("over"); }));
+["dragleave", "drop"].forEach(t => el("drop").addEventListener(t, e => { e.preventDefault(); el("drop").classList.remove("over"); }));
+el("drop").addEventListener("drop", e => pick_file(e.dataTransfer.files[0]));
+
+el("mode").querySelectorAll("button").forEach(b => b.addEventListener("click", () => {
+  mode = b.dataset.mode;
+  el("mode").querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b));
+  el("predict_opts").classList.toggle("hidden", mode !== "predict");
+  el("custom_opts").classList.toggle("hidden", mode !== "custom");
+  check_ready();
+}));
+el("sentences").addEventListener("input", e => el("sent_val").textContent = e.target.value);
+el("custom_text").addEventListener("input", check_ready);
+
+function check_ready() {
+  el("go").disabled = !chosen_file || (mode === "custom" && !el("custom_text").value.trim());
+}
+
+function set_step(name, state, detail) {
+  const li = document.querySelector(`#steps li[data-step="${name}"]`);
+  if (!li) return;
+  li.className = state;
+  li.querySelector(".detail").textContent = detail || "";
+}
+
+function reset_view() {
+  clearTimeout(poll_timer);
+  document.querySelectorAll("#steps li").forEach(li => set_step(li.dataset.step, "pending"));
+  el("error").classList.add("hidden");
+  el("retry_row").classList.add("hidden");
+  el("result_card").classList.add("hidden");
+  el("status_line").textContent = "";
+  el("upload_bar").firstElementChild.style.width = "0";
+  el("upload_bar").classList.remove("hidden");
+}
+
+function show_error(msg) {
+  el("progress_title").textContent = "Something went wrong";
+  el("error").textContent = msg;
+  el("error").classList.remove("hidden");
+  el("retry_row").classList.remove("hidden");
+}
+
+el("go").addEventListener("click", () => {
+  reset_view();
+  el("form_card").classList.add("hidden");
+  el("progress_card").classList.remove("hidden");
+  el("progress_title").textContent = "Uploading…";
+  set_step("upload", "running");
+  if (!el("remove_music").checked) set_step("isolate", "skipped");
+  if (mode === "custom") set_step("predict", "skipped");
+
+  const fd = new FormData();
+  fd.append("video", chosen_file);
+  fd.append("mode", mode);
+  fd.append("sentences", el("sentences").value);
+  fd.append("custom_text", el("custom_text").value);
+  fd.append("remove_music", el("remove_music").checked);
+  fd.append("speak_transcript", el("speak_transcript").checked);
+  fd.append("language", el("language").value);
+
+  const xhr = new XMLHttpRequest();
+  xhr.open("POST", "/api/jobs");
+  xhr.upload.onprogress = e => {
+    if (!e.lengthComputable) return;
+    const pct = Math.round(100 * e.loaded / e.total);
+    el("upload_bar").firstElementChild.style.width = pct + "%";
+    set_step("upload", "running", pct + "%");
+  };
+  xhr.onload = () => {
+    let data = {};
+    try { data = JSON.parse(xhr.responseText); } catch (e) {}
+    if (xhr.status !== 200) {
+      set_step("upload", "error");
+      show_error(data.detail || "upload failed (" + xhr.status + ")");
+      return;
+    }
+    set_step("upload", "done");
+    el("upload_bar").classList.add("hidden");
+    el("progress_title").textContent = "Working…";
+    poll(data.id);
+  };
+  xhr.onerror = () => { set_step("upload", "error"); show_error("could not reach the server"); };
+  xhr.send(fd);
+});
+
+function fmt_time(sec) {
+  sec = Math.max(0, Math.round(sec));
+  return sec < 60 ? sec + "s" : Math.floor(sec / 60) + "m " + (sec % 60) + "s";
+}
+
+function poll(id) {
+  fetch("/api/jobs/" + id).then(r => r.json()).then(job => {
+    Object.entries(job.steps).forEach(([name, state]) => {
+      set_step(name, state, name === job.step ? job.detail : "");
+    });
+    if (job.status === "queued") {
+      el("status_line").textContent = "Waiting in line · position " + job.queue_position;
+    } else if (job.status === "running") {
+      el("status_line").textContent = "Running for " + fmt_time(Date.now() / 1000 - job.started) + ". The first video after starting the app loads the AI models, so it takes longer.";
+    }
+    if (job.status === "done") return show_result(job);
+    if (job.status === "error") { el("status_line").textContent = ""; return show_error(job.error); }
+    poll_timer = setTimeout(() => poll(id), 1500);
+  }).catch(() => { poll_timer = setTimeout(() => poll(id), 3000); });
+}
+
+function show_result(job) {
+  el("progress_title").textContent = "Done";
+  el("status_line").textContent = "Finished in " + fmt_time(job.finished - job.started) + ".";
+  const t = "?t=" + Date.now();
+  el("result_audio").src = "/api/jobs/" + job.id + "/audio" + t;
+  el("download").href = "/api/jobs/" + job.id + "/audio";
+  el("cloned_box").classList.toggle("hidden", !job.speak_transcript);
+  if (job.speak_transcript) {
+    el("cloned_audio").src = "/api/jobs/" + job.id + "/cloned" + t;
+    el("download_cloned").href = "/api/jobs/" + job.id + "/cloned";
+    el("download_transcript").href = "/api/jobs/" + job.id + "/transcript_audio";
+  }
+  el("full_audio").src = "/api/jobs/" + job.id + "/full" + t;
+  el("download_full").href = "/api/jobs/" + job.id + "/full";
+  el("original_audio").src = "/api/jobs/" + job.id + "/original" + t;
+  el("download_original").href = "/api/jobs/" + job.id + "/original";
+  el("ref_audio").src = "/api/jobs/" + job.id + "/reference" + t;
+  el("speech_text").textContent = job.speech_text;
+  el("transcript").textContent = job.transcript;
+  const lang = lang_names[job.detected_language] || job.detected_language;
+  const r = job.reference_range || [0, 0];
+  el("ref_meta").textContent = `From ${r[0]}s to ${r[1]}s of the video · language: ${lang}`;
+  el("result_card").classList.remove("hidden");
+  el("result_card").scrollIntoView({ behavior: "smooth" });
+}
+
+function start_over() {
+  reset_view();
+  el("progress_card").classList.add("hidden");
+  el("form_card").classList.remove("hidden");
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+el("again").addEventListener("click", start_over);
+el("retry").addEventListener("click", start_over);
+</script>
+</body>
+</html>
