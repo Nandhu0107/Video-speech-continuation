@@ -26,8 +26,8 @@ A local FastAPI application that transcribes a video, predicts what the speaker 
 On Windows with Python installed:
 
 ```bat
-git clone https://github.com/Nandhu0107/video-speech-continuation.git
-cd video-speech-continuation
+git clone https://github.com/Nandhu0107/Video-speech-continuation.git
+cd Video-speech-continuation
 run.bat
 ```
 
