@@ -23,7 +23,7 @@ A local FastAPI application that transcribes a video, predicts what the speaker 
 
 ## Getting Started
 
-On Windows with Python installed:
+On Windows with Python 3.10 to 3.12 installed:
 
 ```bat
 git clone https://github.com/Nandhu0107/Video-speech-continuation.git
@@ -32,6 +32,13 @@ run.bat
 ```
 
 The first run creates an environment, installs packages, and downloads several large models. Then open `http://127.0.0.1:8000`. The pinned PyTorch build targets CUDA 12.8; an NVIDIA GPU is recommended.
+
+To install manually, use both commands. Chatterbox is installed without its dependencies because it pins an older PyTorch version; the packages it needs are already in `requirements.txt`.
+
+```bash
+pip install -r requirements.txt
+pip install --no-deps chatterbox-tts==0.1.7
+```
 
 ## Responsible Use
 
